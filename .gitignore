@@ -1,0 +1,20 @@
+﻿# Build output
+bin/
+obj/
+publish/
+
+# Local tooling/cache
+.dotnet/
+.nuget/
+.appdata/
+
+# Logs
+*.log
+
+# User/IDE
+.vs/
+*.user
+*.suo
+
+# Installer output
+installer/output/

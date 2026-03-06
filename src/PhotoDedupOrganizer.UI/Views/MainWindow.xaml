@@ -1,0 +1,211 @@
+﻿<Window x:Class="PhotoDedupOrganizer.UI.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        Title="Фото Дедупликатор"
+        Icon="/Assets/AppIcon.ico"
+        Height="900"
+        Width="1400"
+        MinHeight="700"
+        MinWidth="1000">
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Padding="10" BorderThickness="1" CornerRadius="8">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="3*" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                    <TextBlock FontWeight="SemiBold" FontSize="14" Text="Папки для сканирования" Margin="0,0,0,8" />
+                    <ListBox ItemsSource="{Binding SelectedFolders}" SelectedItem="{Binding SelectedFolder}" Height="120" />
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <Button Content="Добавить папку" Command="{Binding AddFolderCommand}" Padding="12,6" Margin="0,0,8,0" />
+                        <Button Content="Удалить" Command="{Binding RemoveFolderCommand}" Padding="12,6" />
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1">
+                    <DockPanel Margin="0,0,0,8">
+                        <TextBlock FontWeight="SemiBold" FontSize="14" Text="Действия" DockPanel.Dock="Left" VerticalAlignment="Center" />
+                        <Button Content="{Binding ThemeButtonText}" Command="{Binding ToggleThemeCommand}" Padding="10,4" DockPanel.Dock="Right" HorizontalAlignment="Right" />
+                    </DockPanel>
+                    <WrapPanel>
+                        <Button Content="1) Сканировать" Command="{Binding ScanCommand}" Padding="12,6" Margin="0,0,8,8" />
+                        <Button Content="2) Точные дубликаты" Command="{Binding FindExactDuplicatesCommand}" Padding="12,6" Margin="0,0,8,8" />
+                        <Button Content="3) Похожие фото" Command="{Binding FindSimilarCommand}" Padding="12,6" Margin="0,0,8,8" />
+                        <Button Content="Удалить все дубликаты (оставить 1)" Command="{Binding DeleteAllDuplicatesKeepOneCommand}" Padding="12,6" Margin="0,0,8,8" />
+                        <Button Content="Отменить последнее удаление" Command="{Binding UndoLastDeleteCommand}" Padding="12,6" Margin="0,0,8,8" />
+                        <Button Content="Отмена текущей операции" Command="{Binding CancelCommand}" Padding="12,6" Margin="0,0,8,8" />
+                        <Button Content="Организовать по YYYY/MM/DD" Command="{Binding OrganizeByDateCommand}" Padding="12,6" Margin="0,0,8,8" />
+                    </WrapPanel>
+
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Порог похожести (Хэмминг):" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBox Width="60" Text="{Binding SimilarThreshold}" />
+                        <TextBlock Text="   Оставлять в группе:" VerticalAlignment="Center" Margin="12,0,8,0" />
+                        <ComboBox Width="180"
+                                  ItemsSource="{Binding KeepRuleOptions}"
+                                  SelectedItem="{Binding SelectedKeepRule}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Converter={StaticResource KeepRuleDisplayConverter}}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+
+                    <TextBlock Text="{Binding CurrentOperation, StringFormat=Текущая операция: {0}}"
+                               Margin="0,8,0,0"
+                               Foreground="{DynamicResource Brush.TextMuted}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <TabControl Grid.Row="1" Margin="0,12,0,12">
+            <TabItem Header="Точные дубликаты">
+                <Grid Margin="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="3*" />
+                    </Grid.ColumnDefinitions>
+
+                    <ListBox Grid.Column="0"
+                             Margin="0,0,8,0"
+                             ItemsSource="{Binding ExactDuplicateGroups}"
+                             SelectedItem="{Binding SelectedExactGroup}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding Count, StringFormat=Файлов: {0}}" Foreground="{DynamicResource Brush.TextMuted}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <DataGrid Grid.Column="1"
+                              ItemsSource="{Binding SelectedExactGroup.Photos}"
+                              SelectedItem="{Binding SelectedPhoto}"
+                              AutoGenerateColumns="False"
+                              CanUserAddRows="False"
+                              IsReadOnly="False">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="Действие" Width="110">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Button Content="Удалить"
+                                                Command="{Binding DataContext.DeleteSinglePhotoCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                CommandParameter="{Binding}"
+                                                Padding="8,4" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="Превью" Width="150">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Image Width="130" Height="90" Source="{Binding Thumbnail}" Stretch="Uniform" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="Путь" Binding="{Binding Path}" Width="*" />
+                            <DataGridTextColumn Header="Размер" Binding="{Binding FileSize, Converter={StaticResource FileSizeConverter}}" Width="110" />
+                            <DataGridTextColumn Header="Разрешение" Binding="{Binding Resolution}" Width="110" />
+                            <DataGridTextColumn Header="Дата" Binding="{Binding CaptureDate, Converter={StaticResource DateTimeConverter}}" Width="160" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="Похожие фото">
+                <Grid Margin="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="3*" />
+                    </Grid.ColumnDefinitions>
+
+                    <ListBox Grid.Column="0"
+                             Margin="0,0,8,0"
+                             ItemsSource="{Binding SimilarPhotoGroups}"
+                             SelectedItem="{Binding SelectedSimilarGroup}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding Count, StringFormat=Файлов: {0}}" Foreground="{DynamicResource Brush.TextMuted}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <DataGrid Grid.Column="1"
+                              ItemsSource="{Binding SelectedSimilarGroup.Photos}"
+                              SelectedItem="{Binding SelectedPhoto}"
+                              AutoGenerateColumns="False"
+                              CanUserAddRows="False"
+                              IsReadOnly="False">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="Действие" Width="110">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Button Content="Удалить"
+                                                Command="{Binding DataContext.DeleteSinglePhotoCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                CommandParameter="{Binding}"
+                                                Padding="8,4" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="Превью" Width="150">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Image Width="130" Height="90" Source="{Binding Thumbnail}" Stretch="Uniform" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="Путь" Binding="{Binding Path}" Width="*" />
+                            <DataGridTextColumn Header="Размер" Binding="{Binding FileSize, Converter={StaticResource FileSizeConverter}}" Width="110" />
+                            <DataGridTextColumn Header="Разрешение" Binding="{Binding Resolution}" Width="110" />
+                            <DataGridTextColumn Header="Дата" Binding="{Binding CaptureDate, Converter={StaticResource DateTimeConverter}}" Width="160" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="Теги">
+                <Grid Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Orientation="Horizontal" Grid.Row="0" Margin="0,0,0,8">
+                        <TextBlock Text="Тег для выбранного фото:" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBox Width="220" Text="{Binding TagInput, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,0" />
+                        <Button Content="Добавить тег" Command="{Binding AddTagCommand}" Padding="12,6" Margin="0,0,20,0" />
+
+                        <TextBlock Text="Поиск:" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBox Width="200" Text="{Binding TagSearch, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,0" />
+                        <Button Content="Найти" Command="{Binding SearchByTagCommand}" Padding="12,6" />
+                    </StackPanel>
+
+                    <ListBox Grid.Row="1" ItemsSource="{Binding TagSearchResults}" />
+                </Grid>
+            </TabItem>
+        </TabControl>
+
+        <Border Grid.Row="2" Padding="8" BorderThickness="1" CornerRadius="8">
+            <TextBlock Text="{Binding Status}" FontWeight="SemiBold" />
+        </Border>
+    </Grid>
+</Window>
+
+
+
